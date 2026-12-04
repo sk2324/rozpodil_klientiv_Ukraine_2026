@@ -1,0 +1,67 @@
+https://datastudio.google.com/u/0/reporting/07c35ecc-5e9d-4cee-b658-a094fcbabd53/page/GMnBG/edit
+
+WITH online_sales AS (
+    SELECT 
+        'Online'::text          AS sales_channel,
+        o.order_id::text        AS order_id,
+        o.order_date::date      AS order_date,
+        o.user_id::text         AS user_id,
+        u.user_name::text       AS user_name,
+        u.user_city::text       AS user_city,
+        ori.product_id::text    AS product_id,
+        p.product_name::text    AS product_name,
+        p.product_category::text AS product_category,
+        p.product_brand::text   AS product_brand,
+        p.product_price::numeric   AS product_price, 
+        ori.quantity::int4      AS quantity,
+        pay.payment_method::text AS payment_method,
+        pay.payment_status::text AS payment_status,
+        s.courier::text         AS courier,
+        s.delivery_status::text AS delivery_status,
+        u.loyalty_status::text  AS loyalty_status
+    FROM project.orders_sql_project AS o
+    JOIN project.order_items_sql_project AS ori 
+        ON o.order_id = ori.order_id
+    LEFT JOIN project.products_sql_project AS p 
+        ON ori.product_id = p.product_id
+    LEFT JOIN project.users_sql_project AS u 
+        ON o.user_id = u.user_id
+    LEFT JOIN project.payments_sql_project AS pay 
+        ON o.order_id = pay.order_id
+    LEFT JOIN project.shipments_sql_project AS s 
+        ON o.order_id = s.order_id
+),
+offline_sales AS (
+    SELECT 
+        'Offline'::text         AS sales_channel,
+        so.store_order_id::text AS order_id,
+        so.order_date::date     AS order_date,
+        so.user_id::text        AS user_id,
+        u.user_name::text       AS user_name,
+        u.user_city::text       AS user_city,
+        soi.product_id::text    AS product_id,
+        p.product_name::text    AS product_name,
+        p.product_category::text AS product_category,
+        p.product_brand::text   AS product_brand,
+        p.product_price::numeric   AS product_price,
+        soi.quantity::int4      AS quantity,
+        sp.payment_method::text AS payment_method,
+        sp.payment_status::text AS payment_status,
+        NULL::text              AS courier,
+        NULL::text              AS delivery_status,
+        NULL::text              AS loyalty_status
+    FROM project.store_orders AS so
+    JOIN project.store_order_items AS soi 
+        ON so.store_order_id = soi.store_order_id
+    LEFT JOIN project.products_sql_project AS p 
+        ON soi.product_id = p.product_id
+    LEFT JOIN project.users_sql_project AS u 
+        ON so.user_id = u.user_id
+    LEFT JOIN project.store_payments AS sp 
+        ON so.store_order_id = sp.store_order_id
+)
+SELECT * 
+FROM online_sales
+UNION ALL
+SELECT * 
+FROM offline_sales;
